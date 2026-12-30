@@ -33,7 +33,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/dheeraj0808/numindia.git"
+    "url": "git+https://github.com/dheeraj0808/indian-phone.git"
   },
   "devDependencies": {
     "jest": "^29.7.0"
