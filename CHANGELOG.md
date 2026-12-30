@@ -1,12 +1,38 @@
 # Changelog
 
+## 2.0.0-beta.1
+
+See the [migration guide](README.md#migrating-from-1x) for how to upgrade.
+
+### Breaking
+
+- Landlines that look like mobile numbers, such as `080 2345 6789`, are rejected with the reason `landline`.
+- Symbols other than spaces, dots, hyphens, brackets and a leading `+` are rejected.
+- `format()` returns E.164 by default. The old output is available as the `dashed` style, and the `default` style is removed.
+- `sanitize()` converts Indian-script digits instead of removing them.
+- Files inside the package can no longer be imported directly, and the ES module has no default export.
+- Node.js 20 or later is required.
+
+### Added
+
+- `redact()` masks every number in text.
+- `formatAsYouType()` formats input fields.
+- `parse()` returns `type`: `mobile` or `mobile_or_landline`.
+- `extract()` can return every match with its position, using `{ details: true }`.
+- Digits in Indian scripts and `tel:` links are accepted.
+- Separate ES module and CommonJS builds, each with types.
+
+### Fixed
+
+- `extract()` finds numbers with double spaces and numbers such as `(98765) 43210`.
+
 ## 1.1.1
 
 No code changes since 1.1.0.
 
 ## 1.1.0
 
-First release as `indian-phone`. The package was previously published as `numindia`.
+First release as `indian-phone`.
 
 ### Added
 
@@ -24,7 +50,7 @@ First release as `indian-phone`. The package was previously published as `numind
 
 ### Changed
 
-These inputs were valid in `numindia` 1.0.0 and are now rejected:
+These inputs were valid in 1.0.0 and are now rejected:
 
 - Text containing letters, such as `"abc9876543210xyz"`. Use `extract()` to find numbers in text.
 - Numbers with a foreign country code that happen to have 10 digits, such as `"+65 8123 4567"`.

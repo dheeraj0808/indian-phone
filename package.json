@@ -1,16 +1,39 @@
 {
   "name": "indian-phone",
-  "version": "1.1.1",
-  "description": "Validate, format, mask and extract Indian mobile phone numbers. Zero dependencies, with TypeScript types.",
-  "main": "src/index.js",
-  "types": "src/index.d.ts",
+  "version": "2.0.0-beta.1",
+  "description": "Validate, format, mask, redact and extract Indian mobile numbers. Tells mobiles from landlines. Zero dependencies, with TypeScript types.",
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.cts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.mts",
+        "default": "./dist/index.mjs"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./package.json": "./package.json"
+  },
+  "sideEffects": false,
   "files": [
-    "src",
-    "CHANGELOG.md"
+    "dist",
+    "CHANGELOG.md",
+    "NOTICE"
   ],
   "scripts": {
-    "test": "jest",
-    "test:watch": "jest --watch"
+    "build": "node scripts/build.js",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:types": "tsc -p test/tsconfig.json",
+    "test:package": "node test/package/check.cjs && node test/package/check.mjs",
+    "update-prefixes": "node scripts/update-prefixes.js",
+    "check": "npm test && npm run build && npm run test:types && npm run test:package",
+    "prepack": "npm run build"
   },
   "keywords": [
     "india",
@@ -27,7 +50,10 @@
     "e164",
     "mask",
     "extract",
-    "typescript"
+    "typescript",
+    "redact",
+    "pii",
+    "as-you-type"
   ],
   "author": "Dheeraj Singh",
   "license": "MIT",
@@ -35,10 +61,13 @@
     "type": "git",
     "url": "git+https://github.com/dheeraj0808/indian-phone.git"
   },
-  "devDependencies": {
-    "jest": "^29.7.0"
-  },
   "engines": {
-    "node": ">=10.0.0"
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "libphonenumber-js": "^1.13.19",
+    "typescript": "^7.1.2",
+    "vitest": "^4.1.12"
   }
 }

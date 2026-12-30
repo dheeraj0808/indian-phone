@@ -1,4 +1,5 @@
 # Tests the package and publishes it to npm when a GitHub release is created.
+# Pre-releases such as 2.0.0-beta.1 get the "next" tag, so "npm install" still gives the stable version.
 # Uses npm trusted publishing, so no token is needed. Set it up once on npmjs.com:
 # package settings > Trusted publisher > GitHub Actions > workflow "npm-publish.yml"
 
@@ -21,5 +22,14 @@ jobs:
           node-version: 24
           registry-url: https://registry.npmjs.org/
       - run: npm ci
-      - run: npm test
-      - run: npm publish
+      - run: npm run check
+      - name: Check that the release tag matches package.json
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: test "${TAG#v}" = "$(node -p "require('./package.json').version")"
+      - name: Publish
+        run: |
+          case "$(node -p "require('./package.json').version")" in
+            *-*) npm publish --tag next ;;
+            *) npm publish ;;
+          esac

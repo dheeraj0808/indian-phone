@@ -1,0 +1,7 @@
+indian-phone
+Copyright (c) Dheeraj Singh
+
+The number prefix data in this package is derived from libphonenumber
+(https://github.com/google/libphonenumber), Copyright The Libphonenumber
+Authors, licensed under the Apache License, Version 2.0
+(https://www.apache.org/licenses/LICENSE-2.0).

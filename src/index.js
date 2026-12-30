@@ -1,15 +1,5 @@
-const sanitize = require("./sanitize");
-const parse = require("./parser");
-const { isValid, validateMany } = require("./validator");
-const { format, mask } = require("./formatter");
-const extract = require("./extractor");
-
-module.exports = {
-    isValid,
-    sanitize,
-    format,
-    mask,
-    parse,
-    extract,
-    validateMany,
-};
+export { sanitize } from "./sanitize.js";
+export { parse } from "./parser.js";
+export { isValid, validateMany } from "./validator.js";
+export { format, formatAsYouType, mask } from "./formatter.js";
+export { extract, redact } from "./extractor.js";

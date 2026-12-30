@@ -1,4 +1,5 @@
-const {
+import { describe, expect, test } from "vitest";
+import {
     isValid,
     sanitize,
     format,
@@ -6,7 +7,7 @@ const {
     parse,
     extract,
     validateMany,
-} = require("../src/index");
+} from "../src/index.js";
 
 describe("indian-phone.isValid (Validation Tests)", () => {
     test("Validate 10-digit mobile number starting with 6, 7, 8, 9", () => {
@@ -49,11 +50,11 @@ describe("indian-phone.isValid (Validation Tests)", () => {
 
 describe("indian-phone.format (Formatting Tests)", () => {
     test("Format 10-digit mobile number", () => {
-        expect(format("9876543210")).toBe("+91-9876543210");
+        expect(format("9876543210")).toBe("+919876543210");
     });
 
     test("Format +91 prefixed mobile number", () => {
-        expect(format("+91 9876543210")).toBe("+91-9876543210");
+        expect(format("+91 9876543210")).toBe("+919876543210");
     });
 
     test("Return null for invalid phone numbers", () => {
@@ -83,6 +84,7 @@ describe("indian-phone 1.1.0 input handling", () => {
             valid: true,
             number: "9876543210",
             e164: "+919876543210",
+            type: "mobile",
             reason: null,
         });
     });
@@ -105,14 +107,14 @@ describe("indian-phone 1.1.0 input handling", () => {
         ["+91 98765432101", "too_long"],
         ["5876543210", "invalid_start"],
     ])("rejects %p as %s", (input, reason) => {
-        expect(parse(input)).toEqual({ valid: false, number: null, e164: null, reason });
+        expect(parse(input)).toEqual({ valid: false, number: null, e164: null, type: null, reason });
         expect(isValid(input)).toBe(false);
     });
 });
 
 describe("indian-phone.format styles", () => {
     test.each([
-        ["default", "+91-9876543210"],
+        ["dashed", "+91-9876543210"],
         ["e164", "+919876543210"],
         ["national", "98765 43210"],
         ["international", "+91 98765 43210"],
@@ -128,7 +130,7 @@ describe("indian-phone.format styles", () => {
     });
 
     test("still works as a map callback", () => {
-        expect(["9876543210", "123"].map(format)).toEqual(["+91-9876543210", null]);
+        expect(["9876543210", "123"].map(format)).toEqual(["+919876543210", null]);
     });
 });
 

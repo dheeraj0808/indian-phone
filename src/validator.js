@@ -1,11 +1,11 @@
-const parse = require("./parser");
+import { parse } from "./parser.js";
 
 /**
  * Checks whether the input is a valid Indian mobile number.
  * @param {string|number} phone - Input phone number.
  * @returns {boolean}
  */
-function isValid(phone) {
+export function isValid(phone) {
     return parse(phone).valid;
 }
 
@@ -14,7 +14,7 @@ function isValid(phone) {
  * @param {Array<string|number>} phones - Numbers to check.
  * @returns {{valid: string[], invalid: Array<{input: *, reason: string}>, duplicates: Array<{input: *, e164: string}>}}
  */
-function validateMany(phones) {
+export function validateMany(phones) {
     if (!Array.isArray(phones)) {
         throw new TypeError("validateMany expects an array");
     }
@@ -32,5 +32,3 @@ function validateMany(phones) {
 
     return { valid: Array.from(valid), invalid, duplicates };
 }
-
-module.exports = { isValid, validateMany };

@@ -1,9 +1,15 @@
-const parse = require("./parser");
+import { toAsciiDigits } from "./digits.js";
+import { mask } from "./formatter.js";
+import { parse } from "./parser.js";
 
-// One optional space, dot or hyphen (including non-breaking and Unicode variants).
-const SEP = "[ .\\-\\u00a0\\u2010-\\u2015]?";
-const PREFIX = `(?:(?:\\+|00)?${SEP}\\(?(?:\\+)?91\\)?${SEP}(?:\\(?0\\)?${SEP})?|0${SEP})?`;
-const BODY = `[6-9](?:${SEP}\\d){9}`;
+// Up to two spaces, or one dot or hyphen (including Unicode variants).
+const SEP = "(?:[ \\u00a0]{1,2}|[.\\-\\u2010-\\u2015])?";
+const PREFIX = `(?:(?:(?:\\+|00)${SEP})?\\(?\\+?91\\)?${SEP}(?:\\(?0\\)?${SEP})?|0${SEP})?`;
+
+// Ten digits, with the first 3, 4 or 5 optionally in brackets: (98765) 43210.
+const bracketed = (size) =>
+    `\\([6-9]\\d{${size - 1}}\\)${SEP}\\d(?:${SEP}\\d){${9 - size}}`;
+const BODY = `(?:[6-9](?:${SEP}\\d){9}|${[3, 4, 5].map(bracketed).join("|")})`;
 
 // The number must not be part of a longer number, a decimal or an ID.
 const SOURCE = `(^|[^\\dA-Za-z_+])(${PREFIX}${BODY})(?![A-Za-z0-9_]|[.\\-]\\d)`;
@@ -12,27 +18,60 @@ const SOURCE = `(^|[^\\dA-Za-z_+])(${PREFIX}${BODY})(?![A-Za-z0-9_]|[.\\-]\\d)`;
 // a foreign country code ("+1 ") or a longer number ("1234-").
 const JOINED = /(?:\+\d{1,3}[ .\-()]*|\d[.\-])$/;
 
+/** Finds every Indian mobile number in the text, including repeats. */
+function findAll(text) {
+    if (typeof text !== "string") return [];
+
+    const ascii = toAsciiDigits(text);
+    const pattern = new RegExp(SOURCE, "g");
+    const matches = [];
+    let match;
+
+    while ((match = pattern.exec(ascii)) !== null) {
+        let start = match.index + match[1].length;
+        const end = start + match[2].length;
+        if (JOINED.test(ascii.slice(Math.max(0, start - 8), start))) continue;
+
+        const { valid, number, e164, type } = parse(match[2]);
+        if (!valid) continue;
+
+        // Keep the opening bracket of "(+91) 98765 43210" with the number.
+        if (match[1] === "(" && /^[^(]*\)/.test(match[2])) start -= 1;
+        matches.push({ e164, number, type, raw: text.slice(start, end), start, end });
+    }
+
+    return matches;
+}
+
 /**
  * Finds the Indian mobile numbers in a block of text.
  * @param {string} text - Text to search.
- * @returns {string[]} - Unique numbers as +91XXXXXXXXXX, in order of appearance.
+ * @param {{details?: boolean}} [options] - Set details to get every match with its position.
+ * @returns {string[]|Array<{e164: string, number: string, type: string, raw: string, start: number, end: number}>}
+ *   Unique numbers as +91XXXXXXXXXX, or every match if details is set.
  */
-function extract(text) {
-    if (typeof text !== "string") return [];
-
-    const pattern = new RegExp(SOURCE, "g");
-    const found = new Set();
-    let match;
-
-    while ((match = pattern.exec(text)) !== null) {
-        const start = match.index + match[1].length;
-        if (JOINED.test(text.slice(Math.max(0, start - 8), start))) continue;
-
-        const { valid, e164 } = parse(match[2]);
-        if (valid) found.add(e164);
-    }
-
-    return Array.from(found);
+export function extract(text, options) {
+    const matches = findAll(text);
+    if (options?.details === true) return matches;
+    return Array.from(new Set(matches.map((match) => match.e164)));
 }
 
-module.exports = extract;
+/**
+ * Masks every Indian mobile number in a block of text.
+ * @param {string} text - Text to redact.
+ * @param {{replacement?: string|function(object): string}} [options] - Text to use instead of the masked number.
+ * @returns {string} - Redacted text, or "" if the input is not a string.
+ */
+export function redact(text, options) {
+    if (typeof text !== "string") return "";
+
+    const replacement = options?.replacement ?? ((match) => mask(match.number));
+    let result = "";
+    let position = 0;
+    for (const match of findAll(text)) {
+        result += text.slice(position, match.start);
+        result += typeof replacement === "function" ? replacement(match) : replacement;
+        position = match.end;
+    }
+    return result + text.slice(position);
+}

@@ -1,16 +1,23 @@
-const sanitize = require("./sanitize");
+import { toAsciiDigits } from "./digits.js";
+import { LANDLINE_ONLY, MOBILE_OR_LANDLINE } from "./prefixes.js";
+
+// Invisible marks that contact apps add when a number is copied.
+const INVISIBLE = /[\u200b-\u200f\u202a-\u202e\u2060\u2066-\u2069\ufeff]/g;
+
+// Digits, spaces, dots, brackets and hyphens, with at most one "+" before the first digit.
+const ALLOWED = /^[\s().\-\u2010-\u2015\u2212]*(?:[+\d][\d\s().\-\u2010-\u2015\u2212]*)?$/;
 
 function fail(reason) {
-    return { valid: false, number: null, e164: null, reason };
+    return { valid: false, number: null, e164: null, type: null, reason };
 }
 
 /**
  * Parses an Indian mobile number and explains why it failed, if it did.
  * Accepts 10 digits, optionally prefixed with 0, 91, +91 or 0091.
  * @param {string|number} phone - Input phone number.
- * @returns {{valid: boolean, number: string|null, e164: string|null, reason: string|null}}
+ * @returns {{valid: boolean, number: string|null, e164: string|null, type: string|null, reason: string|null}}
  */
-function parse(phone) {
+export function parse(phone) {
     if (phone === null || phone === undefined) return fail("empty");
     if (typeof phone === "number") {
         if (!Number.isSafeInteger(phone) || phone < 0) return fail("invalid_type");
@@ -18,13 +25,15 @@ function parse(phone) {
         return fail("invalid_type");
     }
 
-    const text = String(phone);
-    if (/\p{L}/u.test(text)) return fail("invalid_characters");
+    const text = toAsciiDigits(String(phone))
+        .replace(INVISIBLE, "")
+        .replace(/^\s*tel:/i, "");
+    if (!ALLOWED.test(text)) return fail("invalid_characters");
 
-    let digits = sanitize(phone);
+    let digits = text.replace(/\D/g, "");
     if (!digits) return fail("empty");
 
-    const hasPlus = /^\D*\+/.test(text);
+    const hasPlus = text.includes("+");
     if (hasPlus || digits.startsWith("00")) {
         // Explicitly international, so the country code must be 91.
         if (!hasPlus) digits = digits.slice(2);
@@ -43,8 +52,13 @@ function parse(phone) {
     if (digits.length < 10) return fail("too_short");
     if (digits.length > 10) return fail("too_long");
     if (!/^[6-9]/.test(digits)) return fail("invalid_start");
+    if (LANDLINE_ONLY.test(digits)) return fail("landline");
 
-    return { valid: true, number: digits, e164: `+91${digits}`, reason: null };
+    return {
+        valid: true,
+        number: digits,
+        e164: `+91${digits}`,
+        type: MOBILE_OR_LANDLINE.test(digits) ? "mobile_or_landline" : "mobile",
+        reason: null,
+    };
 }
-
-module.exports = parse;
