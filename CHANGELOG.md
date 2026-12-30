@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.1
+
+No code changes since 1.1.0.
+
 ## 1.1.0
 
 First release as `indian-phone`. The package was previously published as `numindia`.

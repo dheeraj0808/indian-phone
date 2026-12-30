@@ -1,6 +1,6 @@
 {
   "name": "indian-phone",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Validate, format, mask and extract Indian mobile phone numbers. Zero dependencies, with TypeScript types.",
   "main": "src/index.js",
   "types": "src/index.d.ts",
