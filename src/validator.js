@@ -1,42 +1,36 @@
-/**
- * Sanitizes input to extract digits only.
- * @param {string} input - Any string potentially containing phone numbers.
- * @returns {string} - Cleaned digits.
- */
-function sanitize(input) {
-  if (!input || typeof input !== "string") return "";
-  return input.replace(/\D/g, "");
-}
+const parse = require("./parser");
 
 /**
- * Validates whether a given string is a valid Indian mobile number.
- * Rules:
- * - Must be 10 digits long (after cleaning 91/+91 prefix).
- * - Must start with 6, 7, 8, or 9.
- * @param {string} phone - Input phone number.
- * @returns {boolean} - Returns true if valid, false otherwise.
+ * Checks whether the input is a valid Indian mobile number.
+ * @param {string|number} phone - Input phone number.
+ * @returns {boolean}
  */
 function isValid(phone) {
-  if (!phone || typeof phone !== "string") return false;
-
-  const digits = sanitize(phone);
-
-  // Normalizing numbers starting with 91
-  let normalized;
-  if (digits.length === 12 && digits.startsWith("91")) {
-    normalized = digits.substring(2);
-  } else if (digits.length === 10) {
-    normalized = digits;
-  } else {
-    return false;
-  }
-
-  // Validate: 10 digits starting with 6, 7, 8, or 9
-  const indianMobileRegex = /^[6-9]\d{9}$/;
-  return indianMobileRegex.test(normalized);
+    return parse(phone).valid;
 }
 
-module.exports = {
-  isValid,
-  sanitize,
-};
+/**
+ * Sorts a list into valid, invalid and duplicate numbers.
+ * @param {Array<string|number>} phones - Numbers to check.
+ * @returns {{valid: string[], invalid: Array<{input: *, reason: string}>, duplicates: Array<{input: *, e164: string}>}}
+ */
+function validateMany(phones) {
+    if (!Array.isArray(phones)) {
+        throw new TypeError("validateMany expects an array");
+    }
+
+    const valid = new Set();
+    const invalid = [];
+    const duplicates = [];
+
+    for (const input of phones) {
+        const { e164, reason } = parse(input);
+        if (reason) invalid.push({ input, reason });
+        else if (valid.has(e164)) duplicates.push({ input, e164 });
+        else valid.add(e164);
+    }
+
+    return { valid: Array.from(valid), invalid, duplicates };
+}
+
+module.exports = { isValid, validateMany };

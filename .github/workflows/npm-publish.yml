@@ -1,0 +1,25 @@
+# Tests the package and publishes it to npm when a GitHub release is created.
+# Uses npm trusted publishing, so no token is needed. Set it up once on npmjs.com:
+# package settings > Trusted publisher > GitHub Actions > workflow "npm-publish.yml"
+
+name: Publish to npm
+
+on:
+  release:
+    types: [created]
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org/
+      - run: npm ci
+      - run: npm test
+      - run: npm publish

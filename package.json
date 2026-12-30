@@ -1,22 +1,40 @@
 {
-  "name": "numindia",
-  "version": "1.0.0",
-  "description": "A lightweight Node.js library to validate and format Indian mobile phone numbers.",
+  "name": "indian-phone",
+  "version": "1.1.0",
+  "description": "Validate, format, mask and extract Indian mobile phone numbers. Zero dependencies, with TypeScript types.",
   "main": "src/index.js",
+  "types": "src/index.d.ts",
+  "files": [
+    "src",
+    "CHANGELOG.md"
+  ],
   "scripts": {
     "test": "jest",
     "test:watch": "jest --watch"
   },
   "keywords": [
     "india",
+    "indian",
+    "indian-phone",
+    "indian-mobile",
     "mobile",
-    "validator",
+    "mobile-number",
     "phone",
+    "phone-number",
+    "validator",
+    "validation",
     "formatter",
-    "indian-phone"
+    "e164",
+    "mask",
+    "extract",
+    "typescript"
   ],
   "author": "Dheeraj Singh",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dheeraj0808/numindia.git"
+  },
   "devDependencies": {
     "jest": "^29.7.0"
   },
