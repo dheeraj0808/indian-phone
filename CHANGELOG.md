@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.0.0-beta.1
+## 2.0.0
 
 See the [migration guide](README.md#migrating-from-1x) for how to upgrade.
 
