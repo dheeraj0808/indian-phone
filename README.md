@@ -7,8 +7,6 @@ Validate, format, mask and extract Indian mobile phone numbers in JavaScript. Ze
 
 Supports mobile numbers only, not landlines. It checks the format of a number, not whether the number is active.
 
-> Previously published as `numindia`. See [Moving from numindia](#moving-from-numindia).
-
 ## Installation
 
 ```bash
@@ -121,15 +119,6 @@ Returns only the digits, without validating them.
 ```javascript
 sanitize('+91 987-654-3210'); // "919876543210"
 ```
-
-## Moving from numindia
-
-```bash
-npm uninstall numindia
-npm install indian-phone
-```
-
-Then change `require('numindia')` to `require('indian-phone')`. The existing functions keep their names, but validation is stricter in two cases. See the [changelog](CHANGELOG.md).
 
 ## License
 
