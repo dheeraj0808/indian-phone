@@ -1,6 +1,6 @@
 import { toAsciiDigits } from "./digits.js";
 import { mask } from "./formatter.js";
-import { parse } from "./parser.js";
+import { parseSingle } from "./single.js";
 
 // Up to two spaces, or one dot or hyphen (including Unicode variants).
 const SEP = "(?:[ \\u00a0]{1,2}|[.\\-\\u2010-\\u2015])?";
@@ -12,7 +12,8 @@ const bracketed = (size) =>
 const BODY = `(?:[6-9](?:${SEP}\\d){9}|${[3, 4, 5].map(bracketed).join("|")})`;
 
 // The number must not be part of a longer number, a decimal or an ID.
-const SOURCE = `(^|[^\\dA-Za-z_+])(${PREFIX}${BODY})(?![A-Za-z0-9_]|[.\\-]\\d)`;
+// Hyphen-joined numbers like "9812345670-9123456789" are checked after matching.
+const SOURCE = `(^|[^\\dA-Za-z_+])(${PREFIX}${BODY})(?![A-Za-z0-9_]|\\.\\d)`;
 
 // Text just before a match that means it belongs to something else:
 // a foreign country code ("+1 ") or a longer number ("1234-").
@@ -30,9 +31,13 @@ function findAll(text) {
     while ((match = pattern.exec(ascii)) !== null) {
         let start = match.index + match[1].length;
         const end = start + match[2].length;
-        if (JOINED.test(ascii.slice(Math.max(0, start - 8), start))) continue;
+        const joinedToPrev =
+            ascii[start - 1] === "-" &&
+            matches.length > 0 &&
+            matches[matches.length - 1].end === start - 1;
+        if (!joinedToPrev && JOINED.test(ascii.slice(Math.max(0, start - 8), start))) continue;
 
-        const { valid, number, e164, type } = parse(match[2]);
+        const { valid, number, e164, type } = parseSingle(match[2]);
         if (!valid) continue;
 
         // Keep the opening bracket of "(+91) 98765 43210" with the number.
@@ -40,7 +45,19 @@ function findAll(text) {
         matches.push({ e164, number, type, raw: text.slice(start, end), start, end });
     }
 
-    return matches;
+    // Drop any match followed by "-<digit>" unless that digit starts the next kept match.
+    let nextStart = -1;
+    const kept = [];
+    for (let i = matches.length - 1; i >= 0; i--) {
+        const m = matches[i];
+        if (ascii[m.end] === "-" && /\d/.test(ascii[m.end + 1] ?? "") && nextStart !== m.end + 1) {
+            continue;
+        }
+        kept.push(m);
+        nextStart = m.start;
+    }
+
+    return kept.reverse();
 }
 
 /**

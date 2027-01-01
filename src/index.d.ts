@@ -15,7 +15,8 @@ export type InvalidReason =
     | "too_short"
     | "too_long"
     | "invalid_start"
-    | "landline";
+    | "landline"
+    | "multiple_numbers";
 
 /**
  * India uses some prefixes for both mobiles and landlines, so those numbers
@@ -53,6 +54,9 @@ export interface ValidateManyResult {
 
 /** Checks whether the input is a valid Indian mobile number. */
 export function isValid(phone: PhoneInput): boolean;
+
+/** Checks whether a valid Indian mobile number looks fake. Returns false for invalid numbers. */
+export function isSuspicious(phone: PhoneInput): boolean;
 
 /** Extracts only the digits from the input, converting Indian-script digits to 0-9. */
 export function sanitize(input: PhoneInput): string;

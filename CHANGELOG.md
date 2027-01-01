@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.1.0
+
+### Added
+
+- `isSuspicious(phone)` flags valid numbers that look fake (all 10 digits the same, last 8 or more digits the same, a straight run up or down, or one pair repeated five times).
+- `parse()` returns `reason: "multiple_numbers"` when an input contains two or more different valid mobile numbers.
+
+### Fixed
+
+- `extract()` finds hyphen-separated numbers such as `"9812345670-9123456789"`.
+
 ## 2.0.0
 
 See the [migration guide](README.md#migrating-from-1x) for how to upgrade.

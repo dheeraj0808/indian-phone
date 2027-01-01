@@ -3,11 +3,13 @@ import {
     extract,
     format,
     formatAsYouType,
+    isSuspicious,
     isValid,
     mask,
     parse,
     redact,
     sanitize,
+    validateMany,
 } from "../src/index.js";
 import { classify } from "../scripts/classify.js";
 
@@ -182,4 +184,111 @@ test("stays fast on hostile input", () => {
         formatAsYouType(text);
     }
     expect(performance.now() - start).toBeLessThan(3000);
+});
+
+describe("isSuspicious", () => {
+    test.each([
+        "9999999999",
+        "8888888888",
+        "9000000000",
+        "9800000000",
+        "9876543210",
+        "6789012345",
+        "7890123456",
+        "8765432109",
+        "9898989898",
+        "9090909090",
+        "+91 98765 43210",
+        9999999999,
+        "09898989898",
+        "९९९९९९९९९९",
+    ])("flags suspicious valid number %p without rejecting it", (input) => {
+        expect(isSuspicious(input)).toBe(true);
+        expect(isValid(input)).toBe(true);
+        expect(Object.keys(parse(input)).sort()).toEqual(["e164", "number", "reason", "type", "valid"]);
+    });
+
+    test.each([
+        "9812345670",
+        "9876501234",
+        "8123456790",
+        "7987654321",
+        "9870000000", // only last 7 digits the same
+        "8888888890", // first 8 digits the same, not last 8
+        "9898989890", // pair repeated 4 times, not 5
+        "9876598765", // 5-digit repeat, not a pair
+    ])("does not flag normal number %p", (input) => {
+        expect(isValid(input)).toBe(true);
+        expect(isSuspicious(input)).toBe(false);
+    });
+
+    test.each([
+        "5555555555",
+        "1234567890",
+        "6543210987", // landline
+        "080 2345 6789",
+        "999999999",
+        "9812345670, 9123456789",
+        "",
+        null,
+        undefined,
+        {},
+    ])("returns false for invalid input %p", (input) => {
+        expect(isValid(input)).toBe(false);
+        expect(isSuspicious(input)).toBe(false);
+    });
+});
+
+describe("multiple_numbers and hyphen-separated extract", () => {
+    test.each([
+        "9812345670, 9123456789",
+        "9812345670/9123456789",
+        "9812345670 9123456789",
+        "9812345670-9123456789",
+        "+91 98123 45670, +91 91234 56789",
+        "09812345670/09123456789",
+    ])("reports multiple_numbers for %p", (input) => {
+        expect(parse(input)).toEqual({
+            valid: false,
+            number: null,
+            e164: null,
+            type: null,
+            reason: "multiple_numbers",
+        });
+        expect(isValid(input)).toBe(false);
+    });
+
+    test.each([
+        ["9812345670, 9812345670", "invalid_characters"],
+        ["9812345670/9812345670", "invalid_characters"],
+        ["9812345670 9812345670", "too_long"],
+        ["9812345670-9812345670", "too_long"],
+        ["9812345670, +91 98123 45670", "invalid_characters"],
+    ])("does not report multiple_numbers when the same number is repeated: %p", (input, reason) => {
+        expect(parse(input).reason).toBe(reason);
+    });
+
+    test("extract finds hyphen-separated numbers without breaking ID rejection", () => {
+        expect(extract("9812345670-9123456789")).toEqual(["+919812345670", "+919123456789"]);
+        expect(extract("9812345670-9123456789-7876543210")).toEqual([
+            "+919812345670",
+            "+919123456789",
+            "+917876543210",
+        ]);
+        expect(extract("98123-45670-91234-56789")).toEqual(["+919812345670", "+919123456789"]);
+        expect(extract("9812345670-9123456789", { details: true })).toMatchObject([
+            { e164: "+919812345670", raw: "9812345670", start: 0, end: 10 },
+            { e164: "+919123456789", raw: "9123456789", start: 11, end: 21 },
+        ]);
+        expect(extract("Ref 9876543210-1234")).toEqual([]);
+        expect(extract("9812345670-9123456789-1234")).toEqual([]);
+    });
+
+    test("validateMany surfaces multiple_numbers as the invalid reason", () => {
+        expect(validateMany(["9812345670, 9123456789"])).toEqual({
+            valid: [],
+            invalid: [{ input: "9812345670, 9123456789", reason: "multiple_numbers" }],
+            duplicates: [],
+        });
+    });
 });

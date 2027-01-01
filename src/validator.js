@@ -1,4 +1,8 @@
 import { parse } from "./parser.js";
+import { parseSingle } from "./single.js";
+
+const SUSPICIOUS_RUN_UP = "0123456789012345678";
+const SUSPICIOUS_RUN_DOWN = "9876543210987654321";
 
 /**
  * Checks whether the input is a valid Indian mobile number.
@@ -7,6 +11,23 @@ import { parse } from "./parser.js";
  */
 export function isValid(phone) {
     return parse(phone).valid;
+}
+
+/**
+ * Checks whether a valid Indian mobile number looks fake or placeholder-like.
+ * Returns false for invalid numbers.
+ * @param {string|number} phone - Input phone number.
+ * @returns {boolean}
+ */
+export function isSuspicious(phone) {
+    const { valid, number } = parseSingle(phone);
+    if (!valid) return false;
+    return (
+        /(\d)\1{7}$/.test(number) ||
+        /^(\d\d)\1{4}$/.test(number) ||
+        SUSPICIOUS_RUN_UP.includes(number) ||
+        SUSPICIOUS_RUN_DOWN.includes(number)
+    );
 }
 
 /**

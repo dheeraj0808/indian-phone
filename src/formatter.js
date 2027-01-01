@@ -1,5 +1,5 @@
 import { toAsciiDigits } from "./digits.js";
-import { parse } from "./parser.js";
+import { parseSingle } from "./single.js";
 
 /**
  * Formats a valid Indian mobile number.
@@ -10,7 +10,7 @@ import { parse } from "./parser.js";
 export function format(phone, style) {
     // Non-string styles are ignored so that numbers.map(format) works.
     const chosen = typeof style === "string" ? style : "e164";
-    const { valid, number, e164 } = parse(phone);
+    const { valid, number, e164 } = parseSingle(phone);
     const spaced = valid ? group(number) : null;
 
     switch (chosen) {
@@ -35,7 +35,7 @@ export function format(phone, style) {
  * @returns {string|null} - Masked number, or null if the number is invalid.
  */
 export function mask(phone) {
-    const { valid, number } = parse(phone);
+    const { valid, number } = parseSingle(phone);
     return valid ? `+91-${number.slice(0, 2)}XXXXXX${number.slice(-2)}` : null;
 }
 

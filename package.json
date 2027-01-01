@@ -1,6 +1,6 @@
 {
   "name": "indian-phone",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Validate, format, mask, redact and extract Indian mobile numbers. Tells mobiles from landlines. Zero dependencies, with TypeScript types.",
   "type": "module",
   "main": "./dist/index.cjs",

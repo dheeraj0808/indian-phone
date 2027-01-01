@@ -6,7 +6,7 @@
 Validate, format, mask, redact and extract Indian mobile numbers in JavaScript.
 
 - **Tells mobiles from landlines.** `080 2345 6789` is a Bengaluru landline, even though `8023456789` looks like a mobile number.
-- **Small.** About 2.3 KB minified and gzipped, with zero dependencies.
+- **Small.** About 2.5 KB minified and gzipped, with zero dependencies.
 - **Works everywhere.** ES modules, CommonJS, TypeScript, Node.js 20+ and modern browsers.
 
 It checks the format of a number, not whether the number is active. Landlines and toll-free numbers are rejected.
@@ -52,6 +52,17 @@ A 10-digit number starting with 6, 7, 8 or 9, as a string or a number. Spaces, d
 isValid('9876543210'); // true
 isValid(9876543210);   // true
 isValid('5876543210'); // false
+```
+
+### `isSuspicious(phone)`
+
+Returns `true` when a number is valid but looks fake (for example `9999999999`, `9000000000`, `9876543210`, `6789012345` or `9898989898`), and `false` otherwise, including for invalid numbers. Use it as a warning, since some real people have these numbers; `isValid()` still returns `true` for them.
+
+```javascript
+isSuspicious('9999999999'); // true
+isSuspicious('9876543210'); // true
+isSuspicious('9812345670'); // false
+isSuspicious('12345');      // false
 ```
 
 ### `format(phone, style?)`
@@ -107,6 +118,7 @@ parse('98765');
 | `too_short` / `too_long` | Not 10 digits after the prefix |
 | `invalid_start` | Does not start with 6, 7, 8 or 9 |
 | `landline` | Starts with 6, 7, 8 or 9, but the prefix is used only by landlines |
+| `multiple_numbers` | Contains two or more different valid mobile numbers |
 
 `type` is `mobile` or `mobile_or_landline`. India uses some prefixes for both, so those numbers cannot be told apart by their digits. They are valid. To accept only certain mobiles, check `type === 'mobile'`, but this also rejects some real mobile numbers.
 
@@ -178,7 +190,7 @@ sanitize('+91 987-654-3210'); // "919876543210"
 |---|---|---|
 | Countries | India | All |
 | Number types | Mobile | Mobile, landline, toll-free and more |
-| Size (minified and gzipped) | About 2.3 KB | About 30 KB, or 50 KB with full data |
+| Size (minified and gzipped) | About 2.5 KB | About 30 KB, or 50 KB with full data |
 | Masking and redaction | Yes | No |
 
 Use `libphonenumber-js` if you need other countries or landlines. The prefix data here comes from the same source, and the tests compare every 5-digit prefix against it.
